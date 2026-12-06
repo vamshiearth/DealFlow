@@ -15,6 +15,7 @@ import ApprovalsPage from './pages/ApprovalsPage'
 import ExceptionsPage from './pages/ExceptionsPage'
 import CpqPage from './pages/CpqPage'
 import LoginPage from './pages/LoginPage'
+import LandingPage from './pages/LandingPage'
 
 function App() {
   return (
@@ -36,12 +37,7 @@ function App() {
             <Route path="/exceptions" element={<ExceptionsPage />} />
             <Route path="/cpq" element={<CpqPage />} />
           </Route>
-          <Route
-            path="/"
-            element={
-              <Navigate to="/dashboard" replace />
-            }
-          />
+          <Route path="/" element={<LandingPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </AuthProvider>
