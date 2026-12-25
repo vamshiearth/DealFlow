@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.dealflow.backend.approval.SelfApprovalException;
 import com.dealflow.backend.auth.CurrentUserService;
 import com.dealflow.backend.audit.AuditEntityType;
 import com.dealflow.backend.audit.AuditEventType;
@@ -305,6 +306,7 @@ public class DealExceptionService {
                 .orElseThrow(() -> new DealExceptionNotFoundException(exceptionId));
 
         validatePending(exception);
+        validateNotOwnRequest(exception);
         exception.setStatus(ExceptionStatus.APPROVED);
         exception.setResolvedAt(LocalDateTime.now());
         exception.setResolvedBy(currentUserService.getCurrentUserId());
@@ -329,6 +331,7 @@ public class DealExceptionService {
                 .orElseThrow(() -> new DealExceptionNotFoundException(exceptionId));
 
         validatePending(exception);
+        validateNotOwnRequest(exception);
         exception.setStatus(ExceptionStatus.REJECTED);
         exception.setResolvedAt(LocalDateTime.now());
         exception.setResolvedBy(currentUserService.getCurrentUserId());
@@ -345,6 +348,16 @@ public class DealExceptionService {
         );
 
         return savedException;
+    }
+
+    private void validateNotOwnRequest(DealException exception) {
+        Long currentUserId = currentUserService.getCurrentUserId();
+        Deal deal = exception.getDeal();
+
+        if (currentUserId.equals(exception.getCreatedBy())
+                || currentUserId.equals(deal.getCreatedBy())) {
+            throw new SelfApprovalException(deal.getId());
+        }
     }
 
     private void validatePending(DealException exception) {

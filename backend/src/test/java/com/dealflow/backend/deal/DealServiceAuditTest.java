@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.dealflow.backend.approval.ApprovalRequestService;
 import com.dealflow.backend.audit.AuditEventType;
 import com.dealflow.backend.audit.AuditService;
+import com.dealflow.backend.auth.CurrentUserService;
 import com.dealflow.backend.cpq.CpqService;
 import com.dealflow.backend.exception.DealExceptionService;
 
@@ -36,6 +37,9 @@ class DealServiceAuditTest {
     @Mock
     private CpqService cpqService;
 
+    @Mock
+    private CurrentUserService currentUserService;
+
     private DealService dealService;
 
     @BeforeEach
@@ -45,7 +49,8 @@ class DealServiceAuditTest {
                 approvalRequestService,
                 dealExceptionService,
                 auditService,
-                cpqService
+                cpqService,
+                currentUserService
         );
     }
 

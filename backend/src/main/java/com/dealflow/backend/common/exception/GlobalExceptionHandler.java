@@ -5,6 +5,7 @@ import com.dealflow.backend.deal.InvalidDealTransitionException;
 import com.dealflow.backend.approval.ApprovalNotFoundException;
 import com.dealflow.backend.approval.ApprovalOutOfSequenceException;
 import com.dealflow.backend.approval.ForbiddenApprovalActionException;
+import com.dealflow.backend.approval.SelfApprovalException;
 import com.dealflow.backend.exception.DealExceptionNotFoundException;
 import com.dealflow.backend.exception.ExceptionApprovalRequiredException;
 import com.dealflow.backend.exception.InvalidExceptionRequestException;
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -162,6 +164,34 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
+                .body(response);
+    }
+
+    @ExceptionHandler(SelfApprovalException.class)
+    public ResponseEntity<Map<String, Object>> handleSelfApproval(SelfApprovalException exception) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", HttpStatus.FORBIDDEN.value());
+        response.put("error", "Forbidden");
+        response.put("message", exception.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(response);
+    }
+
+    /** Two people changed the same record at once. The first change stands. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> handleConcurrentChange(
+            OptimisticLockingFailureException exception) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", HttpStatus.CONFLICT.value());
+        response.put("error", "Conflict");
+        response.put("message", "Someone else just changed this. Refresh to see the latest version.");
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
                 .body(response);
     }
 

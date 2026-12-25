@@ -45,4 +45,4 @@ services:
 
 volumes:
   dealflow-postgres-data:
-    external: true
+    name: dealflow-postgres-data
