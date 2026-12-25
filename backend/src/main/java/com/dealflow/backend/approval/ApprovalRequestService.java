@@ -89,45 +89,11 @@ public class ApprovalRequestService {
                 .findByDealIdOrderByApprovalCycleDescSequenceAsc(dealId);
     }
 
-            @Transactional(readOnly = true)
-            public List<ApprovalRequest> getActivePendingApprovals(ApprovalRole role) {
-            List<ApprovalRequest> pending = approvalRequestRepository
-                .findByStatusOrderByRequestedAtAsc(ApprovalStatus.PENDING);
-
-            return pending.stream()
-                .filter(this::isDealActionable)
-                .filter(this::isCurrentApprovalCycle)
-                .filter(this::isNextRequiredApproval)
-                .filter(approval -> role == null || approval.getApproverRole() == role)
-                .toList();
-            }
-
-            private boolean isDealActionable(ApprovalRequest approval) {
-            DealStatus status = approval.getDeal().getStatus();
-            return status != DealStatus.APPROVED
-                && status != DealStatus.REJECTED
-                && status != DealStatus.CHANGES_REQUESTED;
-            }
-
-            private boolean isCurrentApprovalCycle(ApprovalRequest approval) {
-            List<ApprovalRequest> approvals = approvalRequestRepository
-                .findByDealIdOrderByApprovalCycleDescSequenceAsc(approval.getDeal().getId());
-
-            return !approvals.isEmpty()
-                && approvals.get(0).getApprovalCycle().equals(approval.getApprovalCycle());
-            }
-
-            private boolean isNextRequiredApproval(ApprovalRequest approval) {
-            List<ApprovalRequest> approvals = approvalRequestRepository
-                .findByDealIdOrderByApprovalCycleDescSequenceAsc(approval.getDeal().getId());
-
-            return approvals.stream()
-                .filter(request -> request.getApprovalCycle().equals(approval.getApprovalCycle()))
-                .filter(request -> request.getStatus() == ApprovalStatus.PENDING)
-                .findFirst()
-                .map(next -> next.getId().equals(approval.getId()))
-                .orElse(false);
-            }
+    @Transactional(readOnly = true)
+    public List<ApprovalRequest> getActivePendingApprovals(ApprovalRole role) {
+        return approvalRequestRepository.findActionable(
+                role == null ? List.of(ApprovalRole.values()) : List.of(role));
+    }
 
     private int nextApprovalCycle(Long dealId) {
         List<ApprovalRequest> existing = approvalRequestRepository
@@ -225,6 +191,7 @@ public class ApprovalRequestService {
         }
 
         validateApproverRole(approval);
+        validateNotOwnDeal(approval.getDeal());
 
         Deal deal = approval.getDeal();
         validateDealIsActionable(deal);
@@ -262,6 +229,7 @@ public class ApprovalRequestService {
         }
 
         validateApproverRole(approval);
+        validateNotOwnDeal(approval.getDeal());
         validateApprovalSequence(approval);
 
         Deal deal = approval.getDeal();
@@ -307,6 +275,7 @@ public class ApprovalRequestService {
         }
 
         validateApproverRole(approval);
+        validateNotOwnDeal(approval.getDeal());
         validateApprovalSequence(approval);
 
         Deal deal = approval.getDeal();
@@ -361,6 +330,14 @@ public class ApprovalRequestService {
 
         if (!allowed && !adminOverride) {
             throw new ForbiddenApprovalActionException(approval.getId(), requiredRole);
+        }
+    }
+
+    /** Applies to every role, CPQ_ADMIN included. Older deals may have no recorded creator. */
+    private void validateNotOwnDeal(Deal deal) {
+        if (deal.getCreatedBy() != null
+                && deal.getCreatedBy().equals(currentUserService.getCurrentUserId())) {
+            throw new SelfApprovalException(deal.getId());
         }
     }
 

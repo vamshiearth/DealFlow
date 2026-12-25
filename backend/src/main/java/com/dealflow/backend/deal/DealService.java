@@ -12,6 +12,7 @@ import com.dealflow.backend.approval.ApprovalRequestService;
 import com.dealflow.backend.audit.AuditEntityType;
 import com.dealflow.backend.audit.AuditEventType;
 import com.dealflow.backend.audit.AuditService;
+import com.dealflow.backend.auth.CurrentUserService;
 import com.dealflow.backend.cpq.CpqQuoteDTO;
 import com.dealflow.backend.cpq.CpqService;
 import com.dealflow.backend.exception.DealExceptionService;
@@ -24,18 +25,21 @@ public class DealService {
     private final DealExceptionService dealExceptionService;
     private final AuditService auditService;
     private final CpqService cpqService;
+    private final CurrentUserService currentUserService;
 
     public DealService(
             DealRepository dealRepository,
             ApprovalRequestService approvalRequestService,
             DealExceptionService dealExceptionService,
             AuditService auditService,
-            CpqService cpqService) {
+            CpqService cpqService,
+            CurrentUserService currentUserService) {
         this.dealRepository = dealRepository;
         this.approvalRequestService = approvalRequestService;
         this.dealExceptionService = dealExceptionService;
         this.auditService = auditService;
         this.cpqService = cpqService;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional(readOnly = true)
@@ -211,6 +215,7 @@ public class DealService {
 
         deal.setId(null);
         deal.setStatus(DealStatus.DRAFT);
+        deal.setCreatedBy(currentUserService.getCurrentUserId());
 
         Deal savedDeal = dealRepository.save(deal);
 

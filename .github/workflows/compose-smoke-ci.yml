@@ -32,9 +32,6 @@ jobs:
           echo "DEALFLOW_DB_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
           echo "DEALFLOW_JWT_SECRET=$(openssl rand -hex 64)" >> "$GITHUB_ENV"
 
-      - name: Create external PostgreSQL volume
-        run: docker volume create dealflow-postgres-data
-
       - name: Validate Compose configuration
         run: docker compose config -q
 
@@ -115,6 +112,13 @@ jobs:
             --show-error \
             http://localhost:8082/deals/37 \
             > /dev/null
+
+      - name: Verify migrations built the empty database
+        run: |
+          version=$(docker compose exec -T postgres psql -U dealflow -d dealflow -tAc \
+            "SELECT max(version::int) FROM flyway_schema_history WHERE success")
+          echo "Schema version: $version"
+          test "$version" -ge 8
 
       - name: Show Compose status
         if: always()

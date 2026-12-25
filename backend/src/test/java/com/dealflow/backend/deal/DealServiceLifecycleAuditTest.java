@@ -21,6 +21,7 @@ import com.dealflow.backend.approval.ApprovalRequestService;
 import com.dealflow.backend.audit.AuditEntityType;
 import com.dealflow.backend.audit.AuditEventType;
 import com.dealflow.backend.audit.AuditService;
+import com.dealflow.backend.auth.CurrentUserService;
 import com.dealflow.backend.cpq.CpqService;
 import com.dealflow.backend.exception.DealExceptionService;
 import com.dealflow.backend.exception.ExceptionApprovalRequiredException;
@@ -44,6 +45,9 @@ class DealServiceLifecycleAuditTest {
     @Mock
     private CpqService cpqService;
 
+    @Mock
+    private CurrentUserService currentUserService;
+
     private DealService dealService;
 
     @BeforeEach
@@ -53,7 +57,8 @@ class DealServiceLifecycleAuditTest {
                 approvalRequestService,
                 dealExceptionService,
                 auditService,
-                cpqService
+                cpqService,
+                currentUserService
         );
     }
 

@@ -62,7 +62,12 @@ Pending, rejected, incorrect, or superseded exceptions do not satisfy the policy
 
 ### Sequential approvals
 
-Approval records are created when a valid deal is submitted. Only the active step can be acted upon; later approvers cannot bypass earlier stages. The workflow supports approve, reject, request changes, approval cycles, superseded approval protection, and stale approval protection.
+Approval records are created when a valid deal is submitted. Only the active step can be acted upon; later approvers cannot bypass earlier stages. The workflow supports approve, reject, request changes, approval cycles and superseded approval protection.
+
+Two rules hold for every role, including `CPQ_ADMIN`:
+
+- **One decision per step.** Deals, approvals and exceptions carry a version number. If two people decide at the same moment, the first decision stands and the second gets `409 Conflict`.
+- **No self-approval.** The person who created a deal, or requested an exception, cannot decide on it.
 
 ### Audit trail
 
@@ -157,10 +162,7 @@ The real `.env` is ignored by Git. Never commit local or production secrets.
 
 ### Start DealFlow
 
-The Compose file uses an external named volume. Create it once:
-
 ```bash
-docker volume create dealflow-postgres-data
 docker compose build
 docker compose up -d
 docker compose ps
@@ -178,7 +180,7 @@ Avoid `docker compose down -v` unless deleting persistent database data is inten
 
 ### Database initialization note
 
-The current project uses a persistent PostgreSQL volume containing the DealFlow schema and development/demo data. A completely empty volume does not yet automatically bootstrap the complete schema and demo dataset. Migration and seed automation is a separate deployment-hardening item; the existing Compose and CI smoke tests validate infrastructure startup and public health independently of populated demonstration data.
+Flyway creates and updates the schema when the backend starts, using the scripts in `backend/src/main/resources/db/migration`. An empty database is built from scratch, with the five roles but no users. A database that was set up by hand from the original seven scripts is marked as version 7 and upgraded from there, keeping its data. The database account the backend uses must be allowed to alter tables.
 
 ## Demonstrated End-to-End Workflow
 
@@ -218,9 +220,8 @@ Security controls include JWT authentication, Spring Security, server-side autho
 
 ```text
 DealFlow/
-├── backend/                 # Spring Boot API and tests
+├── backend/                 # Spring Boot API, Flyway migrations and tests
 ├── frontend/                # React/TypeScript application
-├── database/                # SQL schema scripts
 ├── docs/                    # Project documentation
 ├── .github/workflows/       # CI and security workflows
 ├── docker-compose.yml
@@ -269,18 +270,29 @@ The development environment includes demo users for each workflow role. Credenti
 
 ## Testing
 
-DealFlow has been validated through backend unit/integration tests, frontend production builds, REST authentication and authorization checks, approval and exception transitions, CPQ failure scenarios, Docker builds, PostgreSQL persistence and recreation, Nginx proxying, SPA routing, browser-driven workflow validation, dependency scanning, secret scanning, container scanning, and CI Compose smoke testing.
+```bash
+cd backend
+./mvnw test
+```
+
+Unit tests cover the rule engine, role checks, audit entries, exceptions and CPQ failures. `ApprovalPostgresIntegrationTest` runs against a real PostgreSQL and covers simultaneous approvals, self-approval, the number of queries behind the approval queue, and upgrading a database that was set up by hand. It runs in Backend CI, and locally when these are set (the database is emptied):
+
+```env
+DEALFLOW_TEST_DATABASE_URL=jdbc:postgresql://localhost:5432/dealflow_test
+DEALFLOW_TEST_DATABASE_USERNAME=dealflow
+DEALFLOW_TEST_DATABASE_PASSWORD=your-test-password
+```
+
+CI also builds the frontend, scans dependencies, secrets and images, and starts the full Compose stack from an empty database.
 
 ## Project Status
 
 Core DealFlow development is complete, including the backend business logic, deal lifecycle, approval and exception engines, JWT/RBAC, audit trail, CPQ abstraction, React frontend, Docker Compose deployment, PostgreSQL persistence, Nginx reverse proxy, and CI/security gates.
 
-Remaining portfolio work includes architecture and workflow diagrams, application screenshots, a demo walkthrough, interview documentation, and final presentation polish.
-
 ## Future Enhancements
 
 - Real Oracle CPQ Cloud REST adapter
-- Flyway or Liquibase migrations and automated seed data
+- Automated seed data for the demo users
 - Database-backed approval policy configuration
 - Margin exception policies
 - Email or Slack notifications

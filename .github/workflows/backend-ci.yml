@@ -22,6 +22,26 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: dealflow_test
+          POSTGRES_USER: dealflow
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dealflow -d dealflow_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      DEALFLOW_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/dealflow_test
+      DEALFLOW_TEST_DATABASE_USERNAME: dealflow
+      DEALFLOW_TEST_DATABASE_PASSWORD: ci-only
+
     defaults:
       run:
         working-directory: backend
