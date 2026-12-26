@@ -74,6 +74,8 @@ db/migrate.sh
 if [ -n "${DEMO_PASSWORD:-}" ]; then db/demo.sh; else echo "No DEMO_PASSWORD, so no demo users."; fi
 
 # ---------- Deploy ----------
+# Netlify's rule for page addresses. Cloudflare rejects it, and the Worker has its own setting for that.
+rm -f ../frontend/dist/_redirects
 npx wrangler deploy \
   --secrets-file "$secrets" \
   --var "PUBLIC_URL:$address" \
